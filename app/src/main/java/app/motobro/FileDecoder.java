@@ -173,7 +173,16 @@ public class FileDecoder implements ChannelSource {
     @Override
     public void stop() {
         running = false;
-        if (thread != null) thread.interrupt();
+        if (thread != null) {
+            thread.interrupt();
+            if (thread != Thread.currentThread()) {
+                try {
+                    thread.join(300);
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        }
         release();
         queue.clear();
     }

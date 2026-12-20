@@ -7,12 +7,9 @@
     <string name="add_source">Добавить источник</string>
     <string name="presets">Пресеты</string>
     <string name="playlist">Плейлист</string>
-    <string name="output">Выход</string>
     <string name="output_auto">Системный media-маршрут</string>
     <string name="status_stopped">Остановлен</string>
     <string name="status_running">Идёт микширование</string>
-    <string name="no_channels">Пока нет каналов</string>
-    <string name="add_first_channel">Добавьте музыкальный файл или микрофон</string>
     <string name="source_title">Источник звука</string>
     <string name="source_files">Музыкальные файлы</string>
     <string name="source_phone_mic">Микрофон телефона</string>
@@ -22,7 +19,7 @@
     <string name="source_second_phone">Второй телефон</string>
     <string name="unsupported_other_apps">Android не даёт обычному приложению перехватывать музыку других приложений. Нужны root или системное MediaProjection с ограничениями.</string>
     <string name="unsupported_second_phone">Передача между телефонами пока не реализована. В этой версии микшер работает локально.</string>
-    <string name="unsupported_routing">Android не позволяет независимо направлять разные миксы в Bluetooth, проводные наушники и динамик одновременно. Motobro использует системный маршрут медиазвука.</string>
+    <string name="unsupported_routing">Android не позволяет независимо направлять разные миксы в Bluetooth, проводные наушники и динамик одновременно. Motobro использует один общий микс; выбор preferred output зависит от устройства.</string>
     <string name="mic_permission_required">Разрешите доступ к микрофону</string>
     <string name="permission_granted">Доступ к микрофону получен</string>
     <string name="permission_denied">Доступ к микрофону не получен</string>
@@ -31,7 +28,6 @@
     <string name="channel_mic">Микрофон</string>
     <string name="channel_ambience">Окружение</string>
     <string name="remove">Удалить</string>
-    <string name="volume">Громкость</string>
     <string name="delay_ms">Задержка, мс</string>
     <string name="pan">Баланс L / R</string>
     <string name="ducking">Приглушать при речи</string>
@@ -88,7 +84,6 @@
     <string name="close">Закрыть</string>
     <string name="cancel">Отмена</string>
     <string name="save">Сохранить</string>
-    <string name="add">Добавить</string>
     <string name="playlist_help">Соберите плейлист в настройках, затем добавьте его в микшер.</string>
     <string name="eq_reset">Сбросить EQ</string>
     <string name="delay_value">%1$d мс</string>
@@ -99,4 +94,13 @@
     <string name="preset_builtin">Встроенный</string>
     <string name="preset_user">Мой</string>
     <string name="background_note">Для выключенного экрана не закрывайте уведомление сервиса.</string>
-    </resources>
+        <string name="enabled">Вкл</string>
+    <string name="volume_db">Громкость, dB</string>
+    <string name="db_unit">dB</string>
+    <string name="volume_db_hint">Диапазон ползунка: −40…0 dB. Можно ввести точное значение.</string>
+    <string name="empty_instructions">1. Добавьте музыку\n2. Добавьте микрофон\n3. Настройте каналы и нажмите «Запустить»</string>
+    <string name="select_input">Выберите микрофон</string>
+    <string name="select_output">Выберите выход</string>
+    <string name="preferred_device_unavailable">Точный выбор устройства требует Android 12 и поддержку производителя. Сейчас используется системный вход по умолчанию.</string>
+    <string name="default_device">Системное устройство по умолчанию</string>
+</resources>

@@ -80,14 +80,14 @@ public class PresetStore {
     private List<Preset> builtIns() {
         List<Preset> result = new ArrayList<>();
         Channel voice = Channel.microphone(context.getString(R.string.preset_voice_channel));
-        voice.volume = 0.9f;
+        voice.setVolumeDb(-3);
         voice.threshold = 0.01f;
         List<Channel> voiceChannels = new ArrayList<>();
         voiceChannels.add(voice);
         result.add(new Preset(context.getString(R.string.preset_voice), voiceChannels, true));
 
         Channel ambience = Channel.microphone(context.getString(R.string.preset_ambience_channel));
-        ambience.volume = 0.35f;
+        ambience.setVolumeDb(-12);
         ambience.threshold = 0.005f;
         ambience.eqHigh = -3;
         List<Channel> ambienceChannels = new ArrayList<>();
@@ -95,7 +95,7 @@ public class PresetStore {
         result.add(new Preset(context.getString(R.string.preset_ambience), ambienceChannels, true));
 
         Channel whisper = Channel.microphone(context.getString(R.string.preset_whisper_channel));
-        whisper.volume = 1;
+        whisper.setVolumeDb(0);
         whisper.threshold = 0.08f;
         whisper.eqMid = 3;
         whisper.eqHigh = -2;

@@ -3,8 +3,11 @@ package app.motobro;
 import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
+import android.os.Build;
 
 import java.util.Arrays;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -15,6 +18,7 @@ public class MicrophoneSource implements ChannelSource {
     private static final int FRAMES = 480;
 
     private final Context context;
+    private final int deviceId;
     private final ArrayBlockingQueue<float[]> queue = new ArrayBlockingQueue<>(12);
     private volatile boolean running;
     private volatile String error;
@@ -23,8 +27,9 @@ public class MicrophoneSource implements ChannelSource {
     private float[] current;
     private int currentOffset;
 
-    public MicrophoneSource(Context context) {
+    public MicrophoneSource(Context context, int deviceId) {
         this.context = context.getApplicationContext();
+        this.deviceId = deviceId;
     }
 
     @Override
@@ -51,6 +56,16 @@ public class MicrophoneSource implements ChannelSource {
                     android.media.AudioFormat.ENCODING_PCM_16BIT, bufferSize);
             if (record.getState() != AudioRecord.STATE_INITIALIZED) {
                 throw new IllegalStateException("AudioRecord initialization failed");
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && deviceId >= 0) {
+                AudioManager manager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+                if (manager != null) {
+                    for (AudioDeviceInfo device : manager.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
+                        if (device.getId() == deviceId && !record.setPreferredDevice(device)) {
+                            error = "Selected input is unavailable; using system default";
+                        }
+                    }
+                }
             }
             record.startRecording();
             short[] samples = new short[FRAMES];
@@ -104,7 +119,16 @@ public class MicrophoneSource implements ChannelSource {
     @Override
     public void stop() {
         running = false;
-        if (thread != null) thread.interrupt();
+        if (thread != null) {
+            thread.interrupt();
+            if (thread != Thread.currentThread()) {
+                try {
+                    thread.join(300);
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        }
         release();
         queue.clear();
     }

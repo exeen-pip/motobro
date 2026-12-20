@@ -7,12 +7,9 @@
     <string name="add_source">Add source</string>
     <string name="presets">Presets</string>
     <string name="playlist">Playlist</string>
-    <string name="output">Output</string>
     <string name="output_auto">System media route</string>
     <string name="status_stopped">Stopped</string>
     <string name="status_running">Mixing audio</string>
-    <string name="no_channels">No channels yet</string>
-    <string name="add_first_channel">Add a music file or a microphone</string>
     <string name="source_title">Audio source</string>
     <string name="source_files">Music files</string>
     <string name="source_phone_mic">Phone microphone</string>
@@ -22,7 +19,7 @@
     <string name="source_second_phone">Second phone</string>
     <string name="unsupported_other_apps">Android does not let a regular app capture music from other apps. Root or a restricted system MediaProjection would be required.</string>
     <string name="unsupported_second_phone">Phone-to-phone transfer is not implemented yet. This version mixes locally.</string>
-    <string name="unsupported_routing">Android cannot independently route different mixes to Bluetooth, wired headphones and the speaker at the same time. Motobro uses the system media route.</string>
+    <string name="unsupported_routing">Android cannot independently route different mixes to Bluetooth, wired headphones and the speaker at the same time. Motobro uses one shared mix; preferred output selection depends on the device.</string>
     <string name="mic_permission_required">Allow microphone access</string>
     <string name="permission_granted">Microphone access granted</string>
     <string name="permission_denied">Microphone access denied</string>
@@ -31,7 +28,6 @@
     <string name="channel_mic">Microphone</string>
     <string name="channel_ambience">Ambience</string>
     <string name="remove">Remove</string>
-    <string name="volume">Volume</string>
     <string name="delay_ms">Delay, ms</string>
     <string name="pan">Balance L / R</string>
     <string name="ducking">Duck when someone speaks</string>
@@ -88,7 +84,6 @@
     <string name="close">Close</string>
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
-    <string name="add">Add</string>
     <string name="playlist_help">Build a playlist in Settings, then add it to the mixer.</string>
     <string name="eq_reset">Reset EQ</string>
     <string name="delay_value">%1$d ms</string>
@@ -99,4 +94,13 @@
     <string name="preset_builtin">Built-in</string>
     <string name="preset_user">My preset</string>
     <string name="background_note">Do not dismiss the service notification when the screen is off.</string>
-    </resources>
+        <string name="enabled">On</string>
+    <string name="volume_db">Volume, dB</string>
+    <string name="db_unit">dB</string>
+    <string name="volume_db_hint">Slider range: −40…0 dB. You can also enter an exact value.</string>
+    <string name="empty_instructions">1. Add music\n2. Add a microphone\n3. Adjust the channels and tap Start</string>
+    <string name="select_input">Choose a microphone</string>
+    <string name="select_output">Choose an output</string>
+    <string name="preferred_device_unavailable">Exact device selection requires Android 12 and manufacturer support. The system default input is used instead.</string>
+    <string name="default_device">System default device</string>
+</resources>

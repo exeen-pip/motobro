@@ -31,6 +31,33 @@ public class AudioProcessingTest {
     }
 
     @Test
+    public void legacyLinearVolumeIsConvertedToDb() {
+        Channel channel = Channel.microphone("test");
+        channel.setLegacyVolume(0.5f);
+        assertEquals(-6.02, channel.volumeDb, 0.02);
+        assertEquals(0.5, channel.gain(), 0.01);
+    }
+
+    @Test
+    public void peakingEqHasExpectedGainAtCenterFrequency() {
+        Biquad filter = new Biquad();
+        filter.setPeaking(2200, 6, 0.9f, 48000);
+        double inputEnergy = 0;
+        double outputEnergy = 0;
+        int samples = 4800;
+        for (int i = 0; i < samples; i++) {
+            float input = (float) (0.1 * Math.sin(2 * Math.PI * 2200 * i / 48000));
+            float output = filter.process(input);
+            if (i >= 1200) {
+                inputEnergy += input * input;
+                outputEnergy += output * output;
+            }
+        }
+        double ratio = Math.sqrt(outputEnergy / inputEnergy);
+        assertEquals(2.0, ratio, 0.15);
+    }
+
+    @Test
     public void equalizerDoesNotProduceNaN() {
         Biquad filter = new Biquad();
         filter.setPeaking(2200, 6, 0.9f, 48000);

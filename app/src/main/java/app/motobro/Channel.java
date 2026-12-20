@@ -12,7 +12,8 @@ public class Channel {
     public String name;
     public Type type;
     public String uri;
-    public float volume = 0.8f;
+    public float volume = Dsp.dbToGain(-6);
+    public float volumeDb = -6;
     public boolean enabled = true;
     public int delayMs;
     public float pan;
@@ -22,6 +23,7 @@ public class Channel {
     public float eqMid;
     public float eqHigh;
     public boolean loop = true;
+    public int inputDeviceId = -1;
     public transient float level;
     public transient boolean active = true;
 
@@ -41,6 +43,19 @@ public class Channel {
         return new Channel(Type.MICROPHONE, name);
     }
 
+    public float gain() {
+        return Dsp.dbToGain(volumeDb);
+    }
+
+    public void setVolumeDb(float db) {
+        volumeDb = Math.max(-60, Math.min(6, db));
+        volume = gain();
+    }
+
+    public void setLegacyVolume(float linear) {
+        setVolumeDb(linear > 0 ? (float) (20 * Math.log10(linear)) : -60);
+    }
+
     public JSONObject toJson() throws JSONException {
         JSONObject json = new JSONObject();
         json.put("id", id);
@@ -48,6 +63,7 @@ public class Channel {
         json.put("type", type.name());
         json.put("uri", uri == null ? JSONObject.NULL : uri);
         json.put("volume", volume);
+        json.put("volumeDb", volumeDb);
         json.put("enabled", enabled);
         json.put("delayMs", delayMs);
         json.put("pan", pan);
@@ -57,13 +73,18 @@ public class Channel {
         json.put("eqMid", eqMid);
         json.put("eqHigh", eqHigh);
         json.put("loop", loop);
+        json.put("inputDeviceId", inputDeviceId);
         return json;
     }
 
     public static Channel fromJson(JSONObject json) throws JSONException {
         Channel channel = new Channel(Type.valueOf(json.getString("type")), json.getString("name"));
         channel.uri = json.isNull("uri") ? null : json.getString("uri");
-        channel.volume = (float) json.optDouble("volume", 0.8);
+        if (json.has("volumeDb")) {
+            channel.setVolumeDb((float) json.getDouble("volumeDb"));
+        } else {
+            channel.setLegacyVolume((float) json.optDouble("volume", 0.5));
+        }
         channel.enabled = json.optBoolean("enabled", true);
         channel.delayMs = json.optInt("delayMs", 0);
         channel.pan = (float) json.optDouble("pan", 0);
@@ -73,6 +94,7 @@ public class Channel {
         channel.eqMid = (float) json.optDouble("eqMid", 0);
         channel.eqHigh = (float) json.optDouble("eqHigh", 0);
         channel.loop = json.optBoolean("loop", true);
+        channel.inputDeviceId = json.optInt("inputDeviceId", -1);
         return channel;
     }
 }

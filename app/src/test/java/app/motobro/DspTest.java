@@ -24,6 +24,11 @@ public class DspTest {
     }
 
     @Test
+    public void negativeSixDbIsApproximatelyHalfGain() {
+        assertEquals(0.5, Dsp.dbToGain(-6), 0.01);
+    }
+
+    @Test
     public void clippingIsBounded() {
         assertEquals(1, Dsp.clip(4), 0.0001);
         assertEquals(-1, Dsp.clip(-4), 0.0001);

@@ -12,6 +12,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -37,6 +38,7 @@ public class AudioEngine {
     private Thread thread;
     private long lastLevelUpdate;
     private long lastErrorUpdate;
+    private int preferredOutputDeviceId = -1;
 
     public AudioEngine(Context context) {
         this.context = context.getApplicationContext();
@@ -51,11 +53,56 @@ public class AudioEngine {
     }
 
     public synchronized void setChannels(List<Channel> newChannels) {
-        boolean restart = running;
-        stopInternal();
+        if (!running) {
+            channels.clear();
+            channels.addAll(newChannels);
+            return;
+        }
+        Map<String, Channel> previous = new HashMap<>();
+        for (Channel channel : channels) previous.put(channel.id, channel);
+        Map<String, Channel> desired = new HashMap<>();
+        for (Channel channel : newChannels) desired.put(channel.id, channel);
+        for (String id : new ArrayList<>(sources.keySet())) {
+            Channel oldChannel = previous.get(id);
+            Channel newChannel = desired.get(id);
+            if (newChannel == null || sourceChanged(oldChannel, newChannel)) stopSource(id);
+        }
         channels.clear();
         channels.addAll(newChannels);
-        if (restart) startInternal();
+        for (Channel channel : channels) {
+            ChannelSource existing = sources.get(channel.id);
+            if (existing == null) {
+                startSource(channel);
+            } else if (channel.type == Channel.Type.FILE && existing instanceof FileDecoder) {
+                ((FileDecoder) existing).setLoop(channel.loop);
+            }
+        }
+    }
+
+    private boolean sourceChanged(Channel oldChannel, Channel newChannel) {
+        if (oldChannel == null || oldChannel.type != newChannel.type) return true;
+        if (oldChannel.type == Channel.Type.FILE) {
+            return oldChannel.uri == null ? newChannel.uri != null : !oldChannel.uri.equals(newChannel.uri);
+        }
+        return oldChannel.inputDeviceId != newChannel.inputDeviceId;
+    }
+
+    private void startSource(Channel channel) {
+        try {
+            ChannelSource source = createSource(channel);
+            if (source == null) return;
+            source.start();
+            sources.put(channel.id, source);
+            processors.put(channel.id, new ChannelDsp());
+        } catch (Exception exception) {
+            notifyError(exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage());
+        }
+    }
+
+    private void stopSource(String id) {
+        ChannelSource source = sources.remove(id);
+        if (source != null) source.stop();
+        processors.remove(id);
     }
 
     public List<Channel> getChannels() {
@@ -84,15 +131,15 @@ public class AudioEngine {
             if (output.getState() != AudioTrack.STATE_INITIALIZED) {
                 throw new IllegalStateException("AudioTrack initialization failed");
             }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && preferredOutputDeviceId >= 0) {
+                AudioDeviceInfo device = findDevice(AudioManager.GET_DEVICES_OUTPUTS, preferredOutputDeviceId);
+                if (device != null && !output.setPreferredDevice(device)) {
+                    notifyError("Selected output is unavailable; using system default");
+                }
+            }
             sources.clear();
             processors.clear();
-            for (Channel channel : channels) {
-                ChannelSource source = createSource(channel);
-                if (source == null) continue;
-                source.start();
-                sources.put(channel.id, source);
-                processors.put(channel.id, new ChannelDsp());
-            }
+            for (Channel channel : channels) startSource(channel);
             running = true;
             output.play();
             thread = new Thread(this::run, "motobro-mixer");
@@ -118,7 +165,7 @@ public class AudioEngine {
             decoder.setLoop(channel.loop);
             return decoder;
         }
-        return new MicrophoneSource(context);
+        return new MicrophoneSource(context, channel.inputDeviceId);
     }
 
     private void run() {
@@ -160,12 +207,11 @@ public class AudioEngine {
                     gate = processor.duck;
                 }
                 processor.updateEq(channel);
-                float left = processor.rawLeft.length == 0 ? 0 : processor.rawLeft[0];
-                float right = processor.rawRight.length == 0 ? 0 : processor.rawRight[0];
+                float gain = channel.gain();
                 float channelPeak = 0;
                 for (int i = 0; i < FRAMES; i++) {
-                    left = processor.rawLeft[i] * gate * channel.volume * Dsp.leftPan(channel.pan);
-                    right = processor.rawRight[i] * gate * channel.volume * Dsp.rightPan(channel.pan);
+                    float left = processor.rawLeft[i] * gate * gain * Dsp.leftPan(channel.pan);
+                    float right = processor.rawRight[i] * gate * gain * Dsp.rightPan(channel.pan);
                     float[] delayed = processor.delay.process(left, right, channel.delayMs);
                     left = processor.eq[0].process(delayed[0]);
                     right = processor.eq[1].process(delayed[1]);
@@ -209,15 +255,13 @@ public class AudioEngine {
         if (thread != null) {
             thread.interrupt();
             try {
-                thread.join(150);
+                thread.join(500);
             } catch (InterruptedException exception) {
                 Thread.currentThread().interrupt();
             }
             thread = null;
         }
-        for (ChannelSource source : sources.values()) source.stop();
-        sources.clear();
-        processors.clear();
+        for (String id : new ArrayList<>(sources.keySet())) stopSource(id);
         releaseOutput();
     }
 
@@ -236,6 +280,30 @@ public class AudioEngine {
         if (listener != null && message != null) listener.onError(message);
     }
 
+    public boolean setPreferredOutputDevice(int deviceId) {
+        preferredOutputDeviceId = deviceId;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return deviceId < 0;
+        if (output == null) return deviceId < 0 || findDevice(AudioManager.GET_DEVICES_OUTPUTS, deviceId) != null;
+        if (deviceId < 0) {
+            output.setPreferredDevice(null);
+            return true;
+        }
+        AudioDeviceInfo device = findDevice(AudioManager.GET_DEVICES_OUTPUTS, deviceId);
+        return device != null && output.setPreferredDevice(device);
+    }
+
+    public int getPreferredOutputDeviceId() {
+        return preferredOutputDeviceId;
+    }
+
+    public List<AudioDeviceInfo> getOutputDeviceInfo() {
+        return deviceInfo(AudioManager.GET_DEVICES_OUTPUTS);
+    }
+
+    public List<AudioDeviceInfo> getInputDeviceInfo() {
+        return deviceInfo(AudioManager.GET_DEVICES_INPUTS);
+    }
+
     public List<String> getOutputDevices() {
         return deviceNames(AudioManager.GET_DEVICES_OUTPUTS);
     }
@@ -244,11 +312,22 @@ public class AudioEngine {
         return deviceNames(AudioManager.GET_DEVICES_INPUTS);
     }
 
+    private List<AudioDeviceInfo> deviceInfo(int type) {
+        AudioManager manager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        if (manager == null) return new ArrayList<>();
+        return new ArrayList<>(Arrays.asList(manager.getDevices(type)));
+    }
+
+    private AudioDeviceInfo findDevice(int type, int id) {
+        for (AudioDeviceInfo device : deviceInfo(type)) {
+            if (device.getId() == id) return device;
+        }
+        return null;
+    }
+
     private List<String> deviceNames(int type) {
         List<String> result = new ArrayList<>();
-        AudioManager manager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-        if (manager == null) return result;
-        for (AudioDeviceInfo device : manager.getDevices(type)) {
+        for (AudioDeviceInfo device : deviceInfo(type)) {
             String name = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
                     ? String.valueOf(device.getProductName()) : "";
             result.add(name + " (" + device.getType() + ")");

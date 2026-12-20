@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.graphics.drawable.GradientDrawable;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -62,18 +63,23 @@ public class SettingsActivity extends Activity {
 
         content.addView(sectionTitle(getString(R.string.accent_color)), Ui.matchWidth());
         LinearLayout colorsCard = card();
-        LinearLayout colors = Ui.horizontal(this);
+        LinearLayout colors = Ui.vertical(this);
         int[] colorValues = {0xFF8B5CF6, 0xFF14B8A6, 0xFFF97316, 0xFFEC4899};
         String[] colorNames = {getString(R.string.accent_purple), getString(R.string.accent_teal),
                 getString(R.string.accent_orange), getString(R.string.accent_pink)};
         for (int i = 0; i < colorValues.length; i++) {
+            if (i % 2 == 0) {
+                LinearLayout row = Ui.horizontal(this);
+                colors.addView(row, Ui.matchWidth());
+            }
             final int color = colorValues[i];
             Button colorButton = Ui.button(this, colorNames[i], color);
             colorButton.setOnClickListener(view -> {
                 preferences.setAccentColor(color);
                 recreate();
             });
-            colors.addView(colorButton, Ui.weights(1));
+            LinearLayout row = (LinearLayout) colors.getChildAt(colors.getChildCount() - 1);
+            row.addView(colorButton, Ui.weights(1));
         }
         colorsCard.addView(colors, Ui.matchWidth());
         content.addView(colorsCard, cardParams());
@@ -145,7 +151,7 @@ public class SettingsActivity extends Activity {
         try {
             return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (PackageManager.NameNotFoundException exception) {
-            return "0.1.0";
+            return "0.2.0";
         }
     }
 
@@ -234,12 +240,17 @@ public class SettingsActivity extends Activity {
         int padding = Ui.dp(this, 16);
         card.setPadding(padding, padding, padding, padding);
         card.setBackground(Ui.rounded(Ui.CARD, 20, this));
+        GradientDrawable divider = Ui.rounded(Ui.CARD_LIGHT, 0, this);
+        divider.setSize(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 1));
+        card.setDividerDrawable(divider);
+        card.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
+        card.setDividerPadding(Ui.dp(this, 8));
         return card;
     }
 
     private LinearLayout.LayoutParams cardParams() {
         LinearLayout.LayoutParams params = Ui.matchWidth();
-        params.bottomMargin = Ui.dp(this, 4);
+        params.bottomMargin = Ui.dp(this, 12);
         return params;
     }
 }

@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
+import android.media.AudioDeviceInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -44,6 +45,7 @@ public class MainActivity extends Activity {
     private boolean bound;
     private boolean pendingStart;
     private String pendingMicrophoneName;
+    private int pendingMicrophoneDeviceId = -1;
     private long lastError;
 
     private final ServiceConnection connection = new ServiceConnection() {
@@ -156,33 +158,47 @@ public class MainActivity extends Activity {
         visual = new MixerVisualView(this);
         visual.setAccent(accent);
         LinearLayout.LayoutParams visualParams = Ui.matchWidth();
-        visualParams.height = Ui.dp(this, 104);
+        visualParams.height = Ui.dp(this, 88);
         visualParams.topMargin = Ui.dp(this, 16);
-        visualParams.bottomMargin = Ui.dp(this, 12);
+        visualParams.bottomMargin = Ui.dp(this, 14);
         visual.setBackground(Ui.rounded(Ui.CARD, 20, this));
         root.addView(visual, visualParams);
 
-        LinearLayout statusRow = Ui.horizontal(this);
+        LinearLayout statusCard = card();
         statusText = Ui.subtitle(this, getString(R.string.status_stopped));
-        statusRow.addView(statusText, Ui.weights(1));
+        statusCard.addView(statusText, Ui.matchWidth());
         startButton = Ui.button(this, getString(R.string.start), accent);
         startButton.setOnClickListener(view -> toggleMixing());
-        statusRow.addView(startButton);
-        root.addView(statusRow, Ui.matchWidth());
+        LinearLayout.LayoutParams startParams = Ui.matchWidth();
+        startParams.topMargin = Ui.dp(this, 12);
+        statusCard.addView(startButton, startParams);
+        root.addView(statusCard, cardParams());
 
+        LinearLayout outputCard = card();
         outputText = Ui.subtitle(this, getString(R.string.output_auto));
-        outputText.setOnClickListener(view -> showInfo(getString(R.string.output), getString(R.string.unsupported_routing)));
-        LinearLayout.LayoutParams outputParams = Ui.matchWidth();
-        outputParams.topMargin = Ui.dp(this, 8);
-        outputParams.bottomMargin = Ui.dp(this, 8);
-        root.addView(outputText, outputParams);
+        outputText.setOnClickListener(view -> showOutputDialog());
+        outputCard.addView(outputText, Ui.matchWidth());
+        root.addView(outputCard, cardParams());
+
+        LinearLayout quickActions = Ui.horizontal(this);
+        Button music = Ui.button(this, getString(R.string.channel_file), accent);
+        music.setOnClickListener(view -> openFilePicker());
+        Button microphone = Ui.secondaryButton(this, getString(R.string.channel_mic));
+        microphone.setOnClickListener(view -> addMicrophone(getString(R.string.channel_mic)));
+        quickActions.addView(music, Ui.weights(1));
+        quickActions.addView(microphone, Ui.weights(1));
+        root.addView(quickActions, cardParams());
+
+        Button moreSources = Ui.secondaryButton(this, getString(R.string.add_source));
+        moreSources.setOnClickListener(view -> showSourceDialog());
+        root.addView(moreSources, cardParams());
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         LinearLayout scrollContent = Ui.vertical(this);
-        emptyText = Ui.subtitle(this, getString(R.string.no_channels) + "\n" + getString(R.string.add_first_channel));
+        emptyText = Ui.subtitle(this, getString(R.string.empty_instructions));
         emptyText.setGravity(android.view.Gravity.CENTER);
-        emptyText.setPadding(0, Ui.dp(this, 48), 0, Ui.dp(this, 24));
+        emptyText.setPadding(Ui.dp(this, 16), Ui.dp(this, 32), Ui.dp(this, 16), Ui.dp(this, 32));
         scrollContent.addView(emptyText, Ui.matchWidth());
         channelsContainer = Ui.vertical(this);
         scrollContent.addView(channelsContainer, Ui.matchWidth());
@@ -190,16 +206,14 @@ public class MainActivity extends Activity {
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1);
+        scrollParams.topMargin = Ui.dp(this, 8);
         root.addView(scroll, scrollParams);
 
         LinearLayout actions = Ui.horizontal(this);
-        Button add = Ui.button(this, getString(R.string.add_source), accent);
-        add.setOnClickListener(view -> showSourceDialog());
         Button presets = Ui.secondaryButton(this, getString(R.string.presets));
         presets.setOnClickListener(view -> showPresets());
         Button playlist = Ui.secondaryButton(this, getString(R.string.playlist));
         playlist.setOnClickListener(view -> addPlaylist());
-        actions.addView(add, Ui.weights(1.3f));
         actions.addView(presets, Ui.weights(1));
         actions.addView(playlist, Ui.weights(1));
         LinearLayout.LayoutParams actionsParams = Ui.matchWidth();
@@ -231,13 +245,7 @@ public class MainActivity extends Activity {
                             addMicrophone(getString(R.string.channel_ambience));
                             break;
                         case 3:
-                            new AlertDialog.Builder(this)
-                                    .setTitle(R.string.source_external_mic)
-                                    .setMessage(R.string.source_external_mic_text)
-                                    .setPositiveButton(R.string.add, (dialogInterface, result) ->
-                                            addMicrophone(getString(R.string.source_external_mic)))
-                                    .setNegativeButton(R.string.cancel, null)
-                                    .show();
+                            showInputDevicePicker();
                             break;
                         case 4:
                             showInfo(getString(R.string.source_other_apps), getString(R.string.unsupported_other_apps));
@@ -250,6 +258,68 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    private void showInputDevicePicker() {
+        if (service == null) {
+            addMicrophone(getString(R.string.channel_mic));
+            return;
+        }
+        List<AudioDeviceInfo> devices = service.getEngine().getInputDeviceInfo();
+        List<String> names = new ArrayList<>();
+        List<Integer> ids = new ArrayList<>();
+        names.add(getString(R.string.default_device));
+        ids.add(-1);
+        for (AudioDeviceInfo device : devices) {
+            names.add(deviceName(device) + " (" + device.getType() + ")");
+            ids.add(device.getId());
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.select_input)
+                .setMessage(R.string.source_external_mic_text)
+                .setItems(names.toArray(new String[0]), (dialog, which) -> {
+                    int deviceId = ids.get(which);
+                    if (deviceId >= 0 && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                        showInfo(getString(R.string.select_input), getString(R.string.preferred_device_unavailable));
+                        return;
+                    }
+                    addMicrophone(names.get(which), deviceId);
+                })
+                .show();
+    }
+
+    private void showOutputDialog() {
+        if (service == null) return;
+        List<AudioDeviceInfo> devices = service.getEngine().getOutputDeviceInfo();
+        List<String> names = new ArrayList<>();
+        List<Integer> ids = new ArrayList<>();
+        names.add(getString(R.string.default_device));
+        ids.add(-1);
+        for (AudioDeviceInfo device : devices) {
+            names.add(deviceName(device) + " (" + device.getType() + ")");
+            ids.add(device.getId());
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.select_output)
+                .setMessage(R.string.unsupported_routing)
+                .setItems(names.toArray(new String[0]), (dialog, which) -> {
+                    int deviceId = ids.get(which);
+                    boolean changed = service.getEngine().setPreferredOutputDevice(deviceId);
+                    if (deviceId >= 0 && !changed) {
+                        showInfo(getString(R.string.select_output), getString(R.string.preferred_device_unavailable));
+                    } else {
+                        refreshDevices();
+                    }
+                })
+                .show();
+    }
+
+    private String deviceName(AudioDeviceInfo device) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            CharSequence name = device.getProductName();
+            if (name != null && name.length() > 0) return name.toString();
+        }
+        return String.valueOf(device.getType());
+    }
+
     private void openFilePicker() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -259,12 +329,19 @@ public class MainActivity extends Activity {
     }
 
     private void addMicrophone(String name) {
+        addMicrophone(name, -1);
+    }
+
+    private void addMicrophone(String name, int deviceId) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingMicrophoneName = name;
+            pendingMicrophoneDeviceId = deviceId;
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_PERMISSIONS);
             return;
         }
-        channels.add(Channel.microphone(name));
+        Channel channel = Channel.microphone(name);
+        channel.inputDeviceId = deviceId;
+        channels.add(channel);
         rebuildChannels();
         syncService();
         Toast.makeText(this, R.string.channel_added, Toast.LENGTH_SHORT).show();
@@ -309,12 +386,15 @@ public class MainActivity extends Activity {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             if (pendingMicrophoneName != null) {
                 String name = pendingMicrophoneName;
+                int deviceId = pendingMicrophoneDeviceId;
                 pendingMicrophoneName = null;
-                addMicrophone(name);
+                pendingMicrophoneDeviceId = -1;
+                addMicrophone(name, deviceId);
             }
             Toast.makeText(this, R.string.permission_granted, Toast.LENGTH_SHORT).show();
         } else {
             pendingMicrophoneName = null;
+            pendingMicrophoneDeviceId = -1;
             Toast.makeText(this, R.string.permission_denied, Toast.LENGTH_SHORT).show();
         }
     }
@@ -471,6 +551,20 @@ public class MainActivity extends Activity {
         rebuildChannels();
         syncService();
         Toast.makeText(this, R.string.playlist_added, Toast.LENGTH_SHORT).show();
+    }
+
+    private LinearLayout card() {
+        LinearLayout card = Ui.vertical(this);
+        int padding = Ui.dp(this, 16);
+        card.setPadding(padding, padding, padding, padding);
+        card.setBackground(Ui.rounded(Ui.CARD, 20, this));
+        return card;
+    }
+
+    private LinearLayout.LayoutParams cardParams() {
+        LinearLayout.LayoutParams params = Ui.matchWidth();
+        params.bottomMargin = Ui.dp(this, 10);
+        return params;
     }
 
     private void showInfo(String title, String message) {

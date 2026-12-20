@@ -10,7 +10,7 @@ public class Biquad {
     private float z2;
 
     public void setPeaking(float frequency, float gainDb, float q, float sampleRate) {
-        float a = Dsp.dbToGain(gainDb);
+        float a = (float) Math.pow(10, gainDb / 40.0);
         float omega = (float) (2 * Math.PI * frequency / sampleRate);
         float sin = (float) Math.sin(omega);
         float cos = (float) Math.cos(omega);
