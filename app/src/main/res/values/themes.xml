@@ -5,6 +5,13 @@
         <item name="android:navigationBarColor">#09090B</item>
         <item name="android:statusBarColor">#09090B</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Theme.Motobro.Dialog" parent="android:Theme.Material.Dialog">
+        <item name="android:colorAccent">#8B5CF6</item>
+        <item name="android:textColorPrimary">#F4F4F5</item>
+        <item name="android:textColorSecondary">#C7C7CF</item>
+        <item name="android:windowBackground">#18181B</item>
+        <item name="android:colorBackground">#18181B</item>
     </style>
 </resources>
