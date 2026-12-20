@@ -20,7 +20,7 @@ public final class Ui {
     public static final int CARD = Color.rgb(24, 24, 27);
     public static final int CARD_LIGHT = Color.rgb(39, 39, 42);
     public static final int TEXT = Color.rgb(244, 244, 245);
-    public static final int MUTED = Color.rgb(161, 161, 170);
+    public static final int MUTED = Color.rgb(199, 199, 207);
 
     private Ui() {
     }

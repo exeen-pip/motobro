@@ -103,4 +103,14 @@
     <string name="select_output">Choose an output</string>
     <string name="preferred_device_unavailable">Exact device selection requires Android 12 and manufacturer support. The system default input is used instead.</string>
     <string name="default_device">System default device</string>
+    <string name="device_bluetooth">Bluetooth</string>
+    <string name="device_bluetooth_call">Bluetooth call audio</string>
+    <string name="device_wired_headphones">Wired headphones</string>
+    <string name="device_wired_headset">Wired headset</string>
+    <string name="device_usb">USB audio</string>
+    <string name="device_speaker">Speaker</string>
+    <string name="device_microphone">Microphone</string>
+    <string name="device_earpiece">Earpiece</string>
+    <string name="device_unknown">Audio device</string>
+    <string name="output_info_title">About outputs</string>
 </resources>

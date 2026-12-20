@@ -328,9 +328,7 @@ public class AudioEngine {
     private List<String> deviceNames(int type) {
         List<String> result = new ArrayList<>();
         for (AudioDeviceInfo device : deviceInfo(type)) {
-            String name = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-                    ? String.valueOf(device.getProductName()) : "";
-            result.add(name + " (" + device.getType() + ")");
+            result.add(DeviceLabels.label(context, device));
         }
         return result;
     }

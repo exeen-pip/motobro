@@ -103,4 +103,14 @@
     <string name="select_output">Выберите выход</string>
     <string name="preferred_device_unavailable">Точный выбор устройства требует Android 12 и поддержку производителя. Сейчас используется системный вход по умолчанию.</string>
     <string name="default_device">Системное устройство по умолчанию</string>
+    <string name="device_bluetooth">Bluetooth</string>
+    <string name="device_bluetooth_call">Bluetooth звонок</string>
+    <string name="device_wired_headphones">Проводные наушники</string>
+    <string name="device_wired_headset">Проводная гарнитура</string>
+    <string name="device_usb">USB аудио</string>
+    <string name="device_speaker">Динамик</string>
+    <string name="device_microphone">Микрофон</string>
+    <string name="device_earpiece">Разговорный динамик</string>
+    <string name="device_unknown">Аудио устройство</string>
+    <string name="output_info_title">О выходах</string>
 </resources>

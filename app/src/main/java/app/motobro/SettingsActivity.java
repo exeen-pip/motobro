@@ -151,7 +151,7 @@ public class SettingsActivity extends Activity {
         try {
             return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (PackageManager.NameNotFoundException exception) {
-            return "0.2.0";
+            return "0.2.1";
         }
     }
 

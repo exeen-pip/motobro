@@ -158,7 +158,7 @@ public class MainActivity extends Activity {
         visual = new MixerVisualView(this);
         visual.setAccent(accent);
         LinearLayout.LayoutParams visualParams = Ui.matchWidth();
-        visualParams.height = Ui.dp(this, 88);
+        visualParams.height = Ui.dp(this, 64);
         visualParams.topMargin = Ui.dp(this, 16);
         visualParams.bottomMargin = Ui.dp(this, 14);
         visual.setBackground(Ui.rounded(Ui.CARD, 20, this));
@@ -175,9 +175,15 @@ public class MainActivity extends Activity {
         root.addView(statusCard, cardParams());
 
         LinearLayout outputCard = card();
+        LinearLayout outputRow = Ui.horizontal(this);
         outputText = Ui.subtitle(this, getString(R.string.output_auto));
         outputText.setOnClickListener(view -> showOutputDialog());
-        outputCard.addView(outputText, Ui.matchWidth());
+        outputRow.addView(outputText, Ui.weights(1));
+        Button outputInfo = Ui.secondaryButton(this, "i");
+        outputInfo.setContentDescription(getString(R.string.output_info_title));
+        outputInfo.setOnClickListener(view -> showInfo(getString(R.string.output_info_title), getString(R.string.unsupported_routing)));
+        outputRow.addView(outputInfo);
+        outputCard.addView(outputRow, Ui.matchWidth());
         root.addView(outputCard, cardParams());
 
         LinearLayout quickActions = Ui.horizontal(this);
@@ -231,7 +237,7 @@ public class MainActivity extends Activity {
         String[] items = {getString(R.string.source_files), getString(R.string.source_phone_mic),
                 getString(R.string.source_ambience), getString(R.string.source_external_mic),
                 getString(R.string.source_other_apps), getString(R.string.source_second_phone)};
-        new AlertDialog.Builder(this)
+        dialog()
                 .setTitle(R.string.source_title)
                 .setItems(items, (dialog, which) -> {
                     switch (which) {
@@ -255,6 +261,7 @@ public class MainActivity extends Activity {
                             break;
                     }
                 })
+                .setNegativeButton(R.string.close, null)
                 .show();
     }
 
@@ -264,17 +271,20 @@ public class MainActivity extends Activity {
             return;
         }
         List<AudioDeviceInfo> devices = service.getEngine().getInputDeviceInfo();
+        if (devices.isEmpty()) {
+            showInfo(getString(R.string.select_input), getString(R.string.source_external_mic_text));
+            return;
+        }
         List<String> names = new ArrayList<>();
         List<Integer> ids = new ArrayList<>();
         names.add(getString(R.string.default_device));
         ids.add(-1);
         for (AudioDeviceInfo device : devices) {
-            names.add(deviceName(device) + " (" + device.getType() + ")");
+            names.add(DeviceLabels.label(this, device));
             ids.add(device.getId());
         }
-        new AlertDialog.Builder(this)
+        dialog()
                 .setTitle(R.string.select_input)
-                .setMessage(R.string.source_external_mic_text)
                 .setItems(names.toArray(new String[0]), (dialog, which) -> {
                     int deviceId = ids.get(which);
                     if (deviceId >= 0 && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
@@ -283,6 +293,7 @@ public class MainActivity extends Activity {
                     }
                     addMicrophone(names.get(which), deviceId);
                 })
+                .setNegativeButton(R.string.close, null)
                 .show();
     }
 
@@ -294,12 +305,11 @@ public class MainActivity extends Activity {
         names.add(getString(R.string.default_device));
         ids.add(-1);
         for (AudioDeviceInfo device : devices) {
-            names.add(deviceName(device) + " (" + device.getType() + ")");
+            names.add(DeviceLabels.label(this, device));
             ids.add(device.getId());
         }
-        new AlertDialog.Builder(this)
+        dialog()
                 .setTitle(R.string.select_output)
-                .setMessage(R.string.unsupported_routing)
                 .setItems(names.toArray(new String[0]), (dialog, which) -> {
                     int deviceId = ids.get(which);
                     boolean changed = service.getEngine().setPreferredOutputDevice(deviceId);
@@ -309,15 +319,8 @@ public class MainActivity extends Activity {
                         refreshDevices();
                     }
                 })
+                .setNegativeButton(R.string.close, null)
                 .show();
-    }
-
-    private String deviceName(AudioDeviceInfo device) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            CharSequence name = device.getProductName();
-            if (name != null && name.length() > 0) return name.toString();
-        }
-        return String.valueOf(device.getType());
     }
 
     private void openFilePicker() {
@@ -478,7 +481,7 @@ public class MainActivity extends Activity {
         for (PresetStore.Preset preset : presets) {
             items.add(preset.name + " · " + getString(preset.builtIn ? R.string.preset_builtin : R.string.preset_user));
         }
-        new AlertDialog.Builder(this)
+        dialog()
                 .setTitle(R.string.presets)
                 .setItems(items.toArray(new String[0]), (dialog, which) -> {
                     if (which == 0) {
@@ -504,7 +507,7 @@ public class MainActivity extends Activity {
         input.setHint(R.string.preset_name);
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setTextColor(Ui.TEXT);
-        new AlertDialog.Builder(this)
+        dialog()
                 .setTitle(R.string.save_preset)
                 .setView(input)
                 .setPositiveButton(R.string.save, (dialog, which) -> {
@@ -532,7 +535,7 @@ public class MainActivity extends Activity {
             }
         }
         if (names.isEmpty()) return;
-        new AlertDialog.Builder(this)
+        dialog()
                 .setTitle(R.string.delete_preset)
                 .setItems(names.toArray(new String[0]), (dialog, which) -> {
                     presetStore.delete(userPresets.get(which).name);
@@ -553,6 +556,10 @@ public class MainActivity extends Activity {
         Toast.makeText(this, R.string.playlist_added, Toast.LENGTH_SHORT).show();
     }
 
+    private AlertDialog.Builder dialog() {
+        return new AlertDialog.Builder(this, R.style.Theme_Motobro_Dialog);
+    }
+
     private LinearLayout card() {
         LinearLayout card = Ui.vertical(this);
         int padding = Ui.dp(this, 16);
@@ -568,7 +575,7 @@ public class MainActivity extends Activity {
     }
 
     private void showInfo(String title, String message) {
-        new AlertDialog.Builder(this)
+        dialog()
                 .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton(R.string.close, null)
